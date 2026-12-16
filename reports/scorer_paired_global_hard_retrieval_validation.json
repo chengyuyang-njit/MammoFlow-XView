@@ -1,0 +1,42 @@
+{
+  "condition": "Identical VinDr EMD and foreground-area hard retrieval candidates",
+  "queries": 778,
+  "train_pairs": 35808,
+  "top1": {
+    "official_emd": {
+      "value": 0.5282776349614395,
+      "study_bootstrap_95ci": [
+        0.49165570106688755,
+        0.5654706531674978
+      ]
+    },
+    "profile_emd": {
+      "value": 0.2994858611825193,
+      "study_bootstrap_95ci": [
+        0.2673502579073142,
+        0.33204146837867765
+      ]
+    },
+    "learned_global_profile": {
+      "value": 0.6529562982005142,
+      "study_bootstrap_95ci": [
+        0.6166592071611253,
+        0.6898326898326899
+      ]
+    },
+    "xview": {
+      "value": 0.7455012853470437,
+      "study_bootstrap_95ci": [
+        0.71200407056983,
+        0.7772874722388138
+      ]
+    }
+  },
+  "xview_minus_global_profile": {
+    "difference": 0.09254498714652956,
+    "paired_study_bootstrap_95ci": [
+      0.04725021628970461,
+      0.13407010395487637
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+torch>=2.1
+torchvision
+numpy
+Pillow
+scipy
+scikit-learn
+pydicom
+PyYAML
+opencv-python-headless
+scikit-image
+matplotlib
+tqdm
+pytest

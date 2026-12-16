@@ -1,0 +1,31 @@
+{
+  "cohort": "CBIS-DDSM mass workset test split",
+  "queries": 115,
+  "studies": 112,
+  "native_depth_percentile_scaling": true,
+  "native_depth_area_matching": true,
+  "chance": 0.3333333333333333,
+  "conditions": {
+    "density_side_area": {
+      "top1": {
+        "pair": 0.4956521739130435,
+        "cc_only": 0.33333333333333337,
+        "mlo_only": 0.2956521739130435
+      },
+      "pair_minus_mlo_only": {
+        "difference": 0.2,
+        "paired_study_bootstrap_95ci": [
+          0.08471045197740112,
+          0.3185840707964602
+        ]
+      },
+      "pair_minus_cc_only": {
+        "difference": 0.16231884057971024,
+        "paired_study_bootstrap_95ci": [
+          0.07183908045977015,
+          0.2543859649122808
+        ]
+      }
+    }
+  }
+}

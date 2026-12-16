@@ -1,0 +1,56 @@
+{
+  "protocol": "Leave one patient out on pooled CBIS-DDSM multifocal cases with weak metadata links",
+  "intervals": "Patient bootstrap of fixed out-of-fold scores; no model refits",
+  "audit": {
+    "train_metadata_eligible_breasts": 20,
+    "test_metadata_eligible_breasts": 5
+  },
+  "breasts": 25,
+  "patients": 24,
+  "queries": 59,
+  "patient_mean_top1": {
+    "chance": 0.44930555555555557,
+    "ap_position": 0.6298611111111111,
+    "shape": 0.4909722222222222,
+    "shape_texture": 0.4895833333333333,
+    "position_shape": 0.5881944444444445,
+    "position_shape_texture": 0.5395833333333333
+  },
+  "patient_bootstrap_95ci": {
+    "chance": [
+      0.4131770833333333,
+      0.48055555555555546
+    ],
+    "ap_position": [
+      0.5319270833333334,
+      0.7340277777777778
+    ],
+    "shape": [
+      0.3972222222222222,
+      0.5881944444444444
+    ],
+    "shape_texture": [
+      0.3888888888888889,
+      0.5833333333333334
+    ],
+    "position_shape": [
+      0.4701388888888889,
+      0.7083333333333334
+    ],
+    "position_shape_texture": [
+      0.43194444444444446,
+      0.6451562500000001
+    ]
+  },
+  "texture_increment_given_position_shape": {
+    "difference": -0.04861111111111111,
+    "patient_bootstrap_95ci": [
+      -0.15972222222222215,
+      0.05555555555555569
+    ]
+  },
+  "original_split_counts": {
+    "train": 20,
+    "test": 5
+  }
+}

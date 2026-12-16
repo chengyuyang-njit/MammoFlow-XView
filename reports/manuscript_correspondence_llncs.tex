@@ -1,0 +1,351 @@
+% This is samplepaper.tex, a sample chapter demonstrating the
+% LLNCS macro package for Springer Computer Science proceedings;
+% Version 2.21 of 2022/01/12
+%
+\documentclass[runningheads]{llncs}
+%
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{hyperref}
+%
+\begin{document}
+%
+\title{Cross-View Correspondence in Mammography: Learned Breast Pairing and Geometry-Based Lesion Matching}
+%
+\author{Chengyu Yang and Chengjun Liu}
+%
+\authorrunning{Chengyu et al.}
+%
+\institute{New Jersey Institute of Technology, Newark NJ 07103, USA,\\
+\email{cy322@njit.edu},
+\and New Jersey Institute of Technology, Newark NJ 07103, USA,\\
+\email{cliu@njit.edu},
+\\
+WWW home page:\\
+\url{https://chengyuyang-njit.github.io/}\\
+\url{https://web.njit.edu/~cliu/}
+}
+%
+\maketitle
+%
+\begin{abstract}
+A mammography exam usually takes two X-rays of each breast, one from above and one from an angle. The same lump can look different in the two images or appear in a different place. This matters when generating pairs of mammograms for certain research purposes. Each image may look realistic on its own, but the pair raises two questions. Do the images look like they show the same breast? If both show several lumps, which ones correspond? To answer the first question, we developed XView, an AI model that looks at two mammograms and scores how likely they are to show the same breast. It learns to distinguish real pairs from mismatched pairs made by keeping the view from above and replacing the angled view with one from another patient. XView found the correct partner more often than a baseline that compared overall tissue patterns. On a separate dataset, XView was still able to pick out matching pairs of real mammograms. We then asked whether a lump in one view could be matched to the same lump in the other. In a small, exploratory study of breasts with several lumps, a simple rule based on each lump's position along the chest-wall-to-nipple direction picked the corresponding lump more often than chance. These tests give researchers a way to judge whether two generated mammograms belong together and whether the lumps in them can be matched across views.
+
+
+\keywords{Mammography  \and Medical Image Analysis \and Machine Learning}
+
+\end{abstract}
+%
+%
+%
+
+\section{Introduction}
+
+Routine mammography usually takes two X-rays of each breast. The craniocaudal (CC) view is taken from above, and the mediolateral oblique (MLO) view is taken from an angle. The breast is positioned and compressed differently for each image. As a result, a mass can appear in a different place, change shape, or be harder to see when it overlaps other tissue. Looking at both views helps readers assess whether two findings represent the same mass~\cite{glam}.
+
+These differences also matter when researchers generate paired mammograms to supplement the real images used to train models that recognize breast massses. Synthetic pairs could also be useful when few real training examples show a mass in both views. Imagine that a generator produces two realistic images, each showing two masses. Before those images can be used as a pair, there are two questions to ask. Do the images look like they could come from the same breast? If so, which mass in one image corresponds to which mass in the other? The first question is about how the breast looks across views. The second is about the individual findings within it.
+
+We began with whole-breast pairing. MammoFlow~\cite{mammoflow}, a method for generating paired mammograms, encourages the two images to have similar overall tissue distributions along the direction from the chest wall toward the nipple. We developed \emph{XView} to see what a model could learn by comparing real mammograms. During training, it sees genuine pairs and mismatched pairs made by replacing the angled view with one from another patient. During testing, it tries to pick the right angled view from candidates with similar characteristics, such as breast side, density, and foreground area. We also test the trained model on a separate dataset to see whether the cues it learned are useful on new images.
+
+When both views of a breast show several masses, their locations offer a starting point for matching them across views~\cite{zheng2009}. For example, a mass near the chest wall in the top-down view may correspond to a mass in a similar position in the angled view. We tested this idea by measuring each mass's position along the chest-wall-to-nipple direction and choosing the closest candidate in the other view. Across 59 queries from 25 breasts, this simple rule picked the reference match 63.0\% of the time, compared with 44.9\% by chance. The matches were inferred from dataset records, so we treat this as an exploratory result.
+
+\section{Related Work}
+
+\subsection{Multi-view classification and representation learning.}
+Models for breast cancer screening combine CC and MLO images to exploit
+complementary evidence. Wu et al.\ examined whether jointly trained
+classifiers make effective use of both views and analyzed how the
+individual views contribute during training~\cite{wu2020}. MV-Swin-T
+uses cross-view attention to fuse mammographic features for
+classification~\cite{sarker2024}. Cross-view alignment also serves
+as a training signal. GLAM uses the approximate alignment of the
+anteroposterior (AP) axis in CC and MLO to guide local patch alignment
+during vision--language pretraining~\cite{glam}. These studies motivate
+a direct test of pairing information. We hold the CC image fixed and ask
+whether a score can retrieve its genuine MLO partner among candidates
+from other examinations with similar characteristics. This evaluates
+the information available for identifying a pair independently of
+performance on a diagnostic classification task.
+
+\subsection{Cross-view lesion matching.}
+In early computer-aided detection, geometric constraints narrowed the
+search for a finding in the opposite projection. Zheng et al.\ compared
+annular and strip-shaped search regions for masses in ipsilateral
+views~\cite{zheng2009}. Learned approaches incorporate appearance and
+interactions across views. Liu et al.\ used a bipartite graph to model
+region-level relationships through geometric constraints and visual
+similarity~\cite{liu2020}. Zhao et al.\ used a transformer-based detector
+and supervised lesion links to jointly learn mass detection and
+pairwise correspondence~\cite{zhao2022}.
+For each annotated mass in a CC image, we ask which of the annotated
+masses in the MLO image of the same breast corresponds to it. Using the
+annotated locations, we select the MLO mass whose normalized
+anteroposterior position is closest to that of the CC mass. We count the
+match as correct when it agrees with the cross-view lesion link derived
+from the dataset metadata.
+
+\subsection{Paired mammogram synthesis.}
+MammoRGB encodes CC and MLO in a shared multi-channel representation
+for joint diffusion and evaluates breast-mask overlap
+statistics~\cite{mammorgb}. MammoFlow incorporates earth mover's distance
+between aligned one-dimensional tissue profiles to encourage anatomical
+consistency during joint generation~\cite{mammoflow}. These measures
+characterize breast shape or the overall distribution of tissue.
+Even when two views have similar breast outlines or tissue profiles, it
+can be unclear which mass in one view corresponds to a given mass in the
+other. We evaluate these two levels of correspondence separately on real
+mammograms. At the breast level, we compare XView with a global
+tissue-profile baseline on the task of retrieving the true MLO view for a
+given CC image. At the lesion level, we use position to rank annotated MLO
+masses from the same breast for each CC mass and check the ranking against
+lesion links derived from dataset metadata. These experiments establish
+benchmarks on real images for future studies of whether generated CC and
+MLO views depict the same breast and preserve the same lesions.
+
+\section{Method}
+We study correspondence at two scales. Whole-breast retrieval takes one
+CC mammogram and several candidate MLO mammograms and returns the most
+compatible view. Lesion retrieval starts with a known CC/MLO pair and
+the locations of annotated masses. It returns the MLO mass that best
+matches a given CC mass.
+
+\subsection{Learned whole-breast pairing}
+
+\subsubsection{Constructing training pairs.}
+XView learns to score a pair of images as belonging to the same breast.
+Let \(I_i^C\) and \(I_i^M\) denote the CC and MLO images of breast \(i\). A genuine pair \((I_i^C,I_i^M)\) has label \(y=1\). A view-swapped pair \((I_i^C,I_j^M)\), with \(j\) drawn from another examination, has label \(y=0\).
+
+We used the official VinDr-Mammo~\cite{vindrmammo} training split to build study-disjoint
+training and validation sets. For each negative example, we retained the CC image and
+substituted an MLO image from a different study in the same split. Replacement MLO images were
+matched on density and BI-RADS, with aligned earth mover's distance (EMD)~\cite{rubner2000}
+used to favor swaps whose distance was close to that of the genuine pair.
+The training set contained 7,166 pairs per class.
+
+\subsubsection{Extracting image features.}
+Both views were oriented with the chest wall on a common side before feature
+extraction. We apply the same convolutional encoder to both images. It produces a
+feature map for each view, with a feature vector at every spatial
+location. Averaging over the entire map gives the whole-image vectors
+\(g_C\) and \(g_M\). To retain spatial information, we also pool each map
+onto a grid and normalize the vector at each grid cell to unit length.
+We write \(u_p\) for the local feature vector at grid cell \(p\) in the
+CC view and \(v_q\) for the vector at grid cell \(q\) in the MLO view.
+
+\subsubsection{Comparing local features.}
+Let \(a(p)\in[0,1]\) and \(a(q)\in[0,1]\) be the normalized horizontal
+positions of CC cell \(p\) and MLO cell \(q\). Their local match score is
+\begin{equation}
+A_{pq} = u_p^{\top} v_q - \lambda \left| a(p) - a(q) \right|,
+\qquad \lambda = \mathrm{softplus}(\alpha).
+\end{equation}
+The dot product measures cosine similarity. The second term lowers the
+score when two regions lie at different positions along the normalized
+horizontal axis, which serves as a proxy for the anteroposterior (AP)
+axis. The model learns the strength of this penalty during training.
+For each of the \(P\) CC grid cells, we find its highest-scoring MLO
+cell among the \(Q\) candidates and then average the best scores.
+We repeat the calculation from MLO to CC so that both views contribute:
+\begin{equation}
+m_{C\to M}=\frac{1}{P}\sum_{p=1}^{P}\max_q A_{pq},
+\qquad
+m_{M\to C}=\frac{1}{Q}\sum_{q=1}^{Q}\max_p A_{pq}.
+\end{equation}
+Each grid cell chooses its best counterpart independently, so multiple
+cells may select the same counterpart.
+
+\subsubsection{Pair score and retrieval.}
+A prediction head \(h_\phi\) maps the concatenated global and local features to a pairing logit \(s\):
+\begin{equation}
+s = h_\phi\bigl([g_C,\ g_M,\ | g_C-g_M|,\
+g_C\odot g_M,\ m_{C\to M},\ m_{M\to C}]\bigr),
+\end{equation}
+where \(\odot\) denotes elementwise multiplication. The absolute
+difference and elementwise product give the head direct comparisons
+between the two whole-image vectors. The directional scores summarize
+local agreement. During training, binary cross-entropy encourages
+higher logits for genuine pairs and lower logits for swapped pairs:
+\begin{equation}
+\mathcal L_{\mathrm{pair}}
+=\frac{1}{N}\sum_{n=1}^{N}
+\bigl[\mathrm{softplus}(s_n)-y_n s_n\bigr].
+\end{equation}
+Given a CC query and candidate set \(\mathcal C_i\), retrieval selects the MLO image with the highest logit:
+\begin{equation}
+\hat{j}_i = \arg\max_{j \in \mathcal C_i} s(I_i^C, I_j^M).
+\end{equation}
+
+We selected the seed-42
+checkpoint by development AUROC and froze it for the retrieval experiments.
+
+\subsection{Geometry-based lesion matching}
+
+\subsubsection{Establishing reference matches.}
+The lesion task uses annotated masses in both views of the same breast.
+For the CBIS-DDSM~\cite{cbisddsm} mass cases, we linked records across views by matching the
+abnormality identifier within each patient and breast side, with agreement on
+density and pathology. We checked that lesions within each view of a breast
+shared the same source mammogram.
+
+\subsubsection{Measuring lesion position.}
+We take the centroid of each annotated mass mask and locate it on the
+original mammogram using the crop bounds and source DICOM dimensions.
+Mapping back to the full image puts each centroid in the coordinate
+system of its mammogram. We orient the chest wall consistently so the
+horizontal axis runs in the same direction in both views.
+
+Let \(\widetilde{x}_k^v\) be the horizontal coordinate of the centroid of lesion \(k\) in view \(v\), mapped from its region-of-interest mask to the original image and oriented consistently with respect to the chest wall. Let \(W_v\) be the original image width. We use
+\begin{equation}
+a_k^v=\frac{\widetilde{x}_k^v}{W_v}
+\end{equation}
+as a proxy for AP lesion position. Dividing by the full image width
+expresses position on the same relative scale in both views.
+
+\subsubsection{Matching lesions.}
+For a CC lesion \(k\), the candidates \(\mathcal M_b\) are all annotated
+MLO masses in the same breast \(b\). We rank them by the absolute
+difference in normalized AP position and choose the closest one:
+\begin{equation}
+\hat{\ell}_{b,k} = \mathop{\mathrm{arg\,min}}\limits_{\ell\in\mathcal{M}_b}
+\left|a_k^C-a_\ell^M\right|.
+\end{equation}
+Each CC mass is matched independently, so two CC masses can select the
+same MLO mass. A prediction is counted as correct if the top-ranked MLO mass is the one linked to the CC mass in the dataset records. With \(K\) candidates, uniform random selection has probability \(1/K\) of choosing the reference match. For each patient, we first average the chances of a correct random guess across that patient's CC masses. We then average the patient-level results, giving each patient equal weight. We use the same two steps to calculate the observed accury, which means how often the matching rule ranked the correct MLO mass first, using the dataset records to judge each match.
+
+\section{Experiments}
+
+Table~\ref{tab:retrieval-results} summarizes the results for both retrieval tasks.
+
+\subsection{Whole-breast retrieval}
+
+Each query consisted of one CC image and three candidate MLO images, including
+the genuine partner. We measured the fraction of queries in which the genuine
+partner ranked first. Chance Top-1 accuracy was 33.3\%. Confidence intervals
+for method differences used paired bootstrap resampling of studies in VinDr
+and patients in CBIS-DDSM, with the candidate sets held fixed.
+
+\subsubsection{VinDr-Mammo validation set.}
+We evaluated 778 queries from 410 studies. For each query, the two distractors
+came from other studies and matched the genuine partner on side and density.
+Within the existing pool of candidate swaps, we selected the two with the
+smallest sum of ranks for the absolute EMD difference from the genuine pair
+and the absolute foreground-area difference from the genuine MLO.
+On these same candidates, ranking by aligned EMD achieved 52.8\% Top-1.
+A logistic regression baseline using aligned EMD and low-frequency
+anteroposterior tissue profiles achieved 65.3\%. XView achieved 74.6\%, an
+improvement of 9.3 percentage points over the learned baseline (95\% CI
+4.7--13.4).
+
+\subsubsection{External CBIS-DDSM evaluation.}
+We evaluated the frozen VinDr scorer on 115 queries from 112 patients in the
+CBIS-DDSM mass test workset. Images were read at native bit depth and scaled
+using the 99.5th percentile of positive pixels. From other patients with the
+same breast side and density, we selected the two MLO candidates closest to
+the genuine MLO in foreground area, calculated after this scaling. XView
+achieved 49.6\% Top-1 and the MLO-only control achieved 29.6\%, a difference of
+20.0 percentage points (95\% CI 8.5--31.9). This experiment evaluates
+cross-dataset retrieval of real views under the specified candidate protocol.
+
+\subsection{Same-breast lesion retrieval}
+
+We pooled eligible multifocal cases from the original CBIS-DDSM mass splits,
+yielding 59 CC lesion queries from 25 breasts in 24 patients. Each query was
+ranked against the annotated MLO masses in the same breast. Learned
+comparators were fitted with the query patient's data held out. We averaged
+Top-1 accuracy by patient and computed chance using the reciprocal of the
+number of candidates per query with the same aggregation. The bootstrap
+resampled patients with the held-out predictions fixed.
+
+The position rule achieved 63.0\% Top-1 versus 44.9\% by chance, a difference
+of 18.1 percentage points (95\% CI 9.0--27.1). Learned ranking using position
+and shape achieved 58.8\%, and adding texture yielded 54.0\%. Under a
+one-to-one assignment based on position, accuracy was 61.3\%. These results
+are exploratory given the small cohort and metadata-derived reference links.
+
+\begin{table}[htbp]
+\centering
+\caption{Top-1 retrieval accuracy. Whole-breast accuracy is averaged
+across queries. Lesion accuracy is averaged within each patient, then
+across patients.}
+\label{tab:retrieval-results}
+\small
+\begin{tabular}{@{}lr@{}}
+\hline
+Method & Top-1 accuracy (\%) \\
+\hline
+\multicolumn{2}{l}{\textit{Whole breast, VinDr-Mammo validation (778 queries)}} \\
+Random selection & 33.3 \\
+Aligned EMD & 52.8 \\
+Logistic regression (aligned EMD + AP tissue profiles) & 65.3 \\
+XView & \textbf{74.6} \\
+\hline
+\multicolumn{2}{l}{\textit{Whole breast, external CBIS-DDSM (115 queries)}} \\
+Random selection & 33.3 \\
+MLO-only control & 29.6 \\
+Frozen XView & \textbf{49.6} \\
+\hline
+\multicolumn{2}{l}{\textit{Same-breast lesions, CBIS-DDSM (59 queries)}} \\
+Random selection & 44.9 \\
+Position rule & \textbf{63.0} \\
+Learned ranking (position + shape) & 58.8 \\
+Learned ranking (position + shape + texture) & 54.0 \\
+One-to-one assignment (position) & 61.3 \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Conclusion}
+
+We developed and evaluated two approaches to cross-view correspondence in
+real mammograms. For whole-breast retrieval, we introduced XView, which
+combines whole-image features with local tissue comparisons guided by
+anteroposterior position. On the same difficult VinDr-Mammo validation
+queries, XView improved Top-1 accuracy by 9.3 percentage points over a
+learned tissue-profile baseline. The frozen scorer also outperformed an
+MLO-only control by 20.0 percentage points on external CBIS-DDSM queries.
+
+For lesion retrieval, we established a protocol for matching annotated
+masses across two views of the same breast using dataset-derived reference
+matches. In this small multifocal cohort, a rule based on normalized
+anteroposterior position achieved 63.0\% patient-averaged Top-1 accuracy,
+compared with 44.9\% expected from random selection. This protocol and
+position-based baseline provide a starting point for testing whether
+generated CC and MLO views preserve corresponding lesions.
+
+\begin{thebibliography}{9}
+\bibitem{glam}
+Du, Y., Chen, L., Dvornek, N.C.: Geometry-guided local alignment for multi-view visual language pre-training in mammography. In: Medical Image Computing and Computer Assisted Intervention -- MICCAI 2025, pp. 299--310. Springer (2025).
+
+\bibitem{mammoflow}
+Du, Y., Barrientos, L., Sheiman, L., Lewin, J., Tagare, H.D., Dvornek, N.C.: MammoFlow: Multiview mammogram synthesis with anatomically consistent flow matching. In: Medical Image Computing and Computer Assisted Intervention -- MICCAI 2026, pp. 249--259. Springer (2026).
+
+\bibitem{zheng2009}
+Zheng, B., Tan, J., Ganott, M.A., Chough, D.M., Gur, D.: Matching breast masses depicted on different views: A comparison of three methods. Academic Radiology \textbf{16}(11), 1338--1347 (2009).
+
+\bibitem{sarker2024}
+Sarker, S., Sarker, P., Bebis, G., Tavakkoli, A.: MV-Swin-T: Mammogram classification with multi-view Swin Transformer. In: 2024 IEEE International Symposium on Biomedical Imaging (ISBI), pp. 1--5 (2024). \url{https://doi.org/10.1109/ISBI56570.2024.10635578}
+
+\bibitem{wu2020}
+Wu, N., Jastrz\k{e}bski, S., Park, J., Moy, L., Cho, K., Geras, K.J.: Improving the ability of deep neural networks to use information from multiple views in breast cancer screening. In: Medical Imaging with Deep Learning. PMLR 121, 827--842 (2020). \url{https://proceedings.mlr.press/v121/wu20a.html}
+
+\bibitem{liu2020}
+Liu, Y., Zhang, F., Zhang, Q., Wang, S., Wang, Y., Yu, Y.: Cross-view correspondence reasoning based on bipartite graph convolutional network for mammogram mass detection. In: IEEE/CVF Conference on Computer Vision and Pattern Recognition (2020).
+
+\bibitem{zhao2022}
+Zhao, Z., Wang, D., Chen, Y., Wang, Z., Wang, L.: Check and Link: Pairwise lesion correspondence guides mammogram mass detection. In: European Conference on Computer Vision (2022). \url{https://doi.org/10.1007/978-3-031-19803-8_23}
+
+\bibitem{mammorgb}
+Garza-Abdala, J.A., et al.: MammoRGB: Dual-view mammogram synthesis using denoising diffusion probabilistic models. arXiv preprint arXiv:2511.22759 (2025). \url{https://arxiv.org/abs/2511.22759}
+
+\bibitem{vindrmammo}
+Nguyen, H.T., Nguyen, H.Q., Pham, H.H., Lam, K., Le, L.T., Dao, M., Vu, V.: VinDr-Mammo: A large-scale benchmark dataset for computer-aided diagnosis in full-field digital mammography. Scientific Data 10, 277 (2023). \url{https://doi.org/10.1038/s41597-023-02100-7}
+
+\bibitem{cbisddsm}
+Lee, R.S., Gimenez, F., Hoogi, A., Miyake, K.K., Gorovoy, M., Rubin, D.L.: A curated mammography data set for use in computer-aided detection and diagnosis research. Scientific Data 4, 170177 (2017). \url{https://doi.org/10.1038/sdata.2017.177}
+
+\bibitem{rubner2000}
+Rubner, Y., Tomasi, C., Guibas, L.J.: The Earth Mover's Distance as a Metric for Image Retrieval. International Journal of Computer Vision 40(2), 99--121 (2000). \url{https://doi.org/10.1023/A:1026543900054}
+\end{thebibliography}
+
+\end{document}
